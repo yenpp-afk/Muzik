@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Thu phí YouTube</title>
+<meta name="claude:search" content="Ứng dụng nhỏ theo dõi thu tiền YouTube Premium chia đều cho nhóm 6 người. Nhập tên từng người, chỉnh số tiền, chọn ngày đóng và gói đã đóng (1 tháng, 3 tháng, 6 tháng, 1 năm), xem ngày phải đóng tiếp theo từng tháng. Giống bảng chia tiền gói gia đình hoặc sổ thu quỹ nhóm.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--text:#1c1c21;--muted:#6e6e78;--line:#e3e3ea;--accent:#e11d2e;--accent-soft:#fde8ea;--accent-text:#fff;--ok:#15803d;--ok-soft:#dcf5e5;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121214;--card:#1c1c20;--text:#f2f2f5;--muted:#9b9ba6;--line:#2d2d34;--accent:#ff4d5e;--accent-soft:#3a1c20;--accent-text:#1a0a0c;--ok:#4ade80;--ok-soft:#173325;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121214;--card:#1c1c20;--text:#f2f2f5;--muted:#9b9ba6;--line:#2d2d34;--accent:#ff4d5e;--accent-soft:#3a1c20;--accent-text:#1a0a0c;--ok:#4ade80;--ok-soft:#173325;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:480px;margin:0 auto;padding:16px 14px 40px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+h1{font-size:20px;margin:0}
+input{font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-width:0;width:100%}
+input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.lbl{color:var(--muted);font-size:13px;display:block;margin-bottom:4px}
+.money{position:relative;display:block}
+.money input{padding-right:26px;text-align:right}
+.money span{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.stats{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px}
+.big{font-size:24px;font-weight:700}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .25s}
+.msg{font-weight:600}.msg.ok{color:var(--ok)}.msg.bad{color:var(--accent)}
+.hint{color:var(--muted);font-size:13px;margin-top:8px}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:9px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:600}
+.row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.top{display:flex;gap:8px;align-items:center}
+.idx{width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.name{font-weight:600;flex:1}
+.pill{font-size:12px;font-weight:600;padding:4px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.bot{display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px;margin-top:10px;align-items:end}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+select{font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;flex:1;min-width:0}
+.pack{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.until{flex-basis:100%;font-size:13px;font-weight:600;color:var(--accent)}
+.until:empty{display:none}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>📺 Thu phí YouTube</h1>
+  <input type="month" id="month" aria-label="Tháng" style="width:auto">
+</header>
+
+<section class="card">
+  <label class="lbl" for="cost">Tổng tiền YouTube mỗi tháng</label>
+  <label class="money"><input type="number" id="cost" inputmode="numeric" min="0" step="1000"><span>đ</span></label>
+  <div class="hint" id="split"></div>
+</section>
+
+<div class="actions">
+  <button class="btn pri" id="even" type="button">Chia đều (làm tròn lên 1.000đ)</button>
+  <button class="btn" id="reset" type="button">Xóa ngày đóng tháng này</button>
+</div>
+
+<div id="list"></div>
+<p class="hint">Dữ liệu được lưu trên trình duyệt của thiết bị này. Bấm vào ô ngày hoặc nút “Hôm nay” để đánh dấu đã đóng; xóa ngày để bỏ đánh dấu.</p>
+</main>
+
+<script>
+(function(){
+  var KEY = 'yt-fee-v1';
+  var DEF = {cost:175000, people:[
+    {name:'Tna',amount:30000},{name:'Hanh',amount:30000},{name:'Yến',amount:30000},
+    {name:'Quang',amount:30000},{name:'Phú',amount:30000},{name:'',amount:30000}], paid:{}};
+  function load(){
+    try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);if(o&&Array.isArray(o.people)&&o.people.length)return o;}}catch(e){}
+    return JSON.parse(JSON.stringify(DEF));
+  }
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+  var S = load();
+  if (!S.paid) S.paid = {};
+  function pad(n){return String(n).padStart(2,'0');}
+  function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+  var now = new Date(), month = now.getFullYear()+'-'+pad(now.getMonth()+1);
+  var $ = function(id){return document.getElementById(id);};
+  function fmt(n){return Math.round(n).toLocaleString('vi-VN')+'đ';}
+  function pm(){return S.paid[month] || (S.paid[month] = {});}
+
+  var rows = [];
+  S.people.forEach(function(p,i){
+    var el = document.createElement('div');
+    el.className = 'row';
+    el.innerHTML = '<div class="top"><span class="idx">'+(i+1)+'</span>'+
+      '<input class="name" placeholder="Tên người '+(i+1)+'" aria-label="Tên người '+(i+1)+'"><span class="pill"></span></div>'+
+      '<div class="bot"><div><span class="lbl">Số tiền</span><label class="money"><input class="amt" type="number" inputmode="numeric" min="0" step="1000" aria-label="Số tiền"><span>đ</span></label></div>'+
+      '<div><span class="lbl">Ngày đóng</span><input class="dt" type="date" aria-label="Ngày đóng"></div>'+
+      '<button class="btn today" type="button">Hôm nay</button></div>'+
+      '<div class="pack"><select class="pk" aria-label="Gói đã đóng"><option value="">Chưa chọn gói đóng</option><option value="1">Đã đóng 1 tháng</option><option value="3">Đã đóng 3 tháng</option><option value="6">Đã đóng 6 tháng</option><option value="12">Đã đóng 1 năm</option></select><span class="until"></span></div>';
+    var r = {el:el, name:el.querySelector('.name'), amt:el.querySelector('.amt'), dt:el.querySelector('.dt'), pill:el.querySelector('.pill'), pk:el.querySelector('.pk'), until:el.querySelector('.until')};
+    r.name.value = p.name || '';
+    r.amt.value = p.amount;
+    r.pk.value = p.pack || '';
+    r.pk.addEventListener('change', function(){p.pack = r.pk.value; save(); refresh();});
+    r.name.addEventListener('input', function(){p.name = r.name.value; save();});
+    r.amt.addEventListener('input', function(){p.amount = Number(r.amt.value) || 0; save(); refresh();});
+    function setDate(v){ var m = pm(); if (v) m[i] = v; else delete m[i]; save(); refresh(); }
+    r.dt.addEventListener('change', function(){setDate(r.dt.value);});
+    el.querySelector('.today').addEventListener('click', function(){r.dt.value = ymd(new Date()); setDate(r.dt.value);});
+    $('list').appendChild(el);
+    rows.push(r);
+  });
+
+  function syncDates(){
+    var m = pm();
+    rows.forEach(function(r,i){ r.dt.value = m[i] || ''; });
+  }
+  function refresh(){
+    var m = pm(), n = S.people.length;
+    rows.forEach(function(r,i){
+      var paid = !!m[i];
+      r.pill.textContent = paid ? 'Đã đóng' : 'Chưa đóng';
+      r.pill.className = 'pill' + (paid ? ' ok' : '');
+      var pk = Number(S.people[i].pack) || 1, u = '';
+      if (paid){
+        var q = m[i].split('-'), y = +q[0], mo = +q[1], d = +q[2];
+        var e = new Date(y, mo - 1 + pk, 1);
+        e.setDate(Math.min(d, new Date(y, mo + pk, 0).getDate()));
+        u = 'Phải đóng tiếp ngày ' + pad(e.getDate()) + '/' + pad(e.getMonth() + 1) + '/' + e.getFullYear();
+      }
+      r.until.textContent = u;
+    });
+    var cost = S.cost, each = cost / n, up = Math.ceil(each / 1000) * 1000;
+    $('split').textContent = fmt(cost) + ' ÷ ' + n + ' người = ' + fmt(each) + ' → làm tròn lên ' + fmt(up) + '/người';
+  }
+
+  $('cost').value = S.cost;
+  $('cost').addEventListener('input', function(){S.cost = Number($('cost').value) || 0; save(); refresh();});
+  $('month').value = month;
+  $('month').addEventListener('change', function(){
+    if (!$('month').value) { $('month').value = month; return; }
+    month = $('month').value; syncDates(); refresh();
+  });
+  $('even').addEventListener('click', function(){
+    var up = Math.ceil(S.cost / S.people.length / 1000) * 1000;
+    S.people.forEach(function(p,i){ p.amount = up; rows[i].amt.value = up; });
+    save(); refresh();
+  });
+  var armed = false, t;
+  $('reset').addEventListener('click', function(){
+    var b = $('reset');
+    if (!armed){
+      armed = true; b.textContent = 'Bấm lần nữa để xác nhận';
+      t = setTimeout(function(){armed = false; b.textContent = 'Xóa ngày đóng tháng này';}, 3000);
+      return;
+    }
+    clearTimeout(t); armed = false; b.textContent = 'Xóa ngày đóng tháng này';
+    S.paid[month] = {}; save(); syncDates(); refresh();
+  });
+
+  syncDates(); refresh();
+})();
+</script>
+</body>
+</html>
